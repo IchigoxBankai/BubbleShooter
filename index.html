@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bubble Shooter</title>
+  <style>
+:root{color-scheme:dark;--panel:rgba(11,22,25,.82);--panel-strong:rgba(13,26,30,.96);--text:#f7fbf8;--muted:#a8b8b4;--line:rgba(255,255,255,.16);--accent:#5ee0b8;--accent-2:#f5c45d}*{box-sizing:border-box}html,body{margin:0;min-height:100%;overflow:hidden;background:radial-gradient(circle at 20% 18%,rgba(94,224,184,.16),transparent 30%),radial-gradient(circle at 84% 16%,rgba(245,196,93,.15),transparent 28%),linear-gradient(140deg,#071012 0%,#102126 54%,#1d1824 100%);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text)}button{border:0;font:inherit;color:inherit;cursor:pointer}.game-shell{width:100vw;height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;padding:18px}.stage-wrap{position:relative;min-width:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#071012;box-shadow:0 22px 70px rgba(0,0,0,.38)}#gameCanvas{width:100%;height:100%;display:block;touch-action:none}.hud{border:1px solid var(--line);border-radius:8px;background:var(--panel);backdrop-filter:blur(18px);padding:18px;display:flex;flex-direction:column;gap:18px;min-width:0}.brand{display:flex;align-items:center;gap:10px;font-size:18px}.mark{width:22px;height:22px;border-radius:50%;display:inline-block;background:radial-gradient(circle at 32% 28%,#fff,#5ee0b8 32%,#227e72 72%);box-shadow:0 0 22px rgba(94,224,184,.55)}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats div,.preview{border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.055);padding:12px}.stats span,.preview span,.eyebrow{color:var(--muted);text-transform:uppercase;letter-spacing:0;font-size:12px;font-weight:800}.stats strong{display:block;margin-top:5px;font-size:26px;line-height:1}.preview{display:grid;place-items:center;gap:8px}#nextCanvas{width:96px;height:96px}.controls{display:flex;gap:10px}.icon-btn{width:48px;height:44px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:800}.hint{color:var(--muted);line-height:1.5;margin:auto 0 0}.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:linear-gradient(180deg,rgba(4,9,11,.35),rgba(4,9,11,.72))}.hidden{display:none}.panel{width:min(520px,100%);border:1px solid var(--line);border-radius:8px;background:var(--panel-strong);padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.44)}.panel.small{width:min(380px,100%);text-align:center}h1,h2{margin:8px 0 12px;line-height:1}h1{font-size:clamp(46px,8vw,86px)}h2{font-size:42px}.lede{color:var(--muted);line-height:1.55;margin:0 0 20px;max-width:46ch}.compact{max-width:none}.difficulty{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}.difficulty-btn,.primary-btn,.ghost-btn{min-height:46px;border-radius:8px;font-weight:800}.difficulty-btn{background:rgba(255,255,255,.08);border:1px solid var(--line)}.difficulty-btn.active{color:#06221c;background:var(--accent)}.primary-btn{width:100%;color:#06221c;background:linear-gradient(135deg,var(--accent),var(--accent-2))}.ghost-btn{width:100%;margin-top:10px;background:rgba(255,255,255,.08);border:1px solid var(--line)}@media (max-width:840px){body{overflow:auto}.game-shell{min-height:100vh;height:auto;grid-template-columns:1fr}.stage-wrap{height:min(76vh,760px)}.hud{order:-1}}@media (max-width:520px){.game-shell{padding:10px;gap:10px}.hud{padding:12px;gap:12px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.stats div{padding:8px}.stats strong{font-size:18px}.hint,.preview{display:none}.stage-wrap{height:calc(100vh - 170px)}.panel{padding:20px}}
+</style>
+</head>
+<body>
+  <main class="game-shell">
+    <section class="stage-wrap" aria-label="Bubble Shooter game">
+      <canvas id="gameCanvas" aria-label="Bubble Shooter play field"></canvas>
+      <div id="menu" class="overlay">
+        <div class="panel">
+          <p class="eyebrow">Arcade Canvas Game</p>
+          <h1>Bubble Shooter</h1>
+          <p class="lede">Aim, bank shots, pop color groups, and clear floating clusters before the ceiling closes in.</p>
+          <div class="difficulty" role="group" aria-label="Difficulty">
+            <button class="difficulty-btn active" data-difficulty="easy">Easy</button>
+            <button class="difficulty-btn" data-difficulty="normal">Normal</button>
+            <button class="difficulty-btn" data-difficulty="hard">Hard</button>
+          </div>
+          <button id="startBtn" class="primary-btn">Start Game</button>
+        </div>
+      </div>
+      <div id="pauseOverlay" class="overlay hidden">
+        <div class="panel small">
+          <h2>Paused</h2>
+          <button id="resumeBtn" class="primary-btn">Resume</button>
+          <button id="restartBtn" class="ghost-btn">Restart</button>
+        </div>
+      </div>
+      <div id="resultOverlay" class="overlay hidden">
+        <div class="panel small">
+          <p id="resultKicker" class="eyebrow">Level Complete</p>
+          <h2 id="resultTitle">Nice Shot</h2>
+          <p id="resultText" class="lede compact">Keep the streak alive.</p>
+          <button id="nextBtn" class="primary-btn">Next Level</button>
+          <button id="againBtn" class="ghost-btn">Play Again</button>
+        </div>
+      </div>
+    </section>
+    <aside class="hud" aria-label="Game information">
+      <div class="brand"><span class="mark"></span><strong>Bubble Shooter</strong></div>
+      <div class="stats">
+        <div><span>Score</span><strong id="score">0</strong></div>
+        <div><span>Level</span><strong id="level">1</strong></div>
+        <div><span>Moves</span><strong id="moves">0</strong></div>
+        <div><span>Combo</span><strong id="combo">x1</strong></div>
+      </div>
+      <div class="preview"><span>Next</span><canvas id="nextCanvas" width="96" height="96"></canvas></div>
+      <div class="controls">
+        <button id="pauseBtn" class="icon-btn" title="Pause" aria-label="Pause">II</button>
+        <button id="muteBtn" class="icon-btn" title="Sound" aria-label="Toggle sound">♪</button>
+      </div>
+      <p class="hint">Drag or move to aim. Release or click to shoot. Bank shots off the walls.</p>
+    </aside>
+  </main>
+  <script>
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const nextCanvas = document.getElementById('nextCanvas');
+const nextCtx = nextCanvas.getContext('2d');
+const ui = {
+  menu: document.getElementById('menu'), pause: document.getElementById('pauseOverlay'), result: document.getElementById('resultOverlay'),
+  start: document.getElementById('startBtn'), resume: document.getElementById('resumeBtn'), restart: document.getElementById('restartBtn'),
+  pauseBtn: document.getElementById('pauseBtn'), mute: document.getElementById('muteBtn'), next: document.getElementById('nextBtn'), again: document.getElementById('againBtn'),
+  score: document.getElementById('score'), level: document.getElementById('level'), moves: document.getElementById('moves'), combo: document.getElementById('combo'),
+  resultKicker: document.getElementById('resultKicker'), resultTitle: document.getElementById('resultTitle'), resultText: document.getElementById('resultText'),
+  diff: [...document.querySelectorAll('.difficulty-btn')]
+};
+const COLORS = ['#47d6ff', '#ff6f91', '#ffd166', '#7cf07c', '#b58cff', '#ff9f43'];
+const DIFF = { easy:{rows:5, colors:4, drop:8}, normal:{rows:6, colors:5, drop:7}, hard:{rows:7, colors:6, drop:6} };
+let W = 0, H = 0, dpr = 1, radius = 21, rowGap = 36, colGap = 42, topPad = 54, leftPad = 36, cols = 12;
+let grid = [], particles = [], floaters = [], stars = [];
+let level = 1, score = 0, moves = 0, combo = 1, difficulty = 'easy', muted = false;
+let state = 'menu', pointer = {x:0, y:0, active:false}, shooter = {}, shot = null, last = 0;
+function rand(n){ return Math.floor(Math.random()*n); }
+function pickColor(){ return rand(Math.min(DIFF[difficulty].colors, COLORS.length)); }
+function resize(){
+  const rect = canvas.getBoundingClientRect(); dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  W = Math.floor(rect.width); H = Math.floor(rect.height); canvas.width = Math.floor(W*dpr); canvas.height = Math.floor(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+  radius = Math.max(15, Math.min(24, W / 31)); colGap = radius * 2; rowGap = radius * 1.73; topPad = radius * 2.25; cols = Math.max(8, Math.floor((W - radius*2) / colGap)); leftPad = (W - (cols-1)*colGap) / 2;
+  shooter.x = W/2; shooter.y = H - Math.max(64, radius*2.8); pointer.x = W/2; pointer.y = H/2;
+  makeStars();
+}
+function makeStars(){ stars = Array.from({length: 80}, () => ({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.8+.3, a:Math.random()*.6+.2})); }
+function cellPos(row,col){ return { x: leftPad + col*colGap + (row%2 ? colGap/2 : 0), y: topPad + row*rowGap }; }
+function nearestCell(x,y){
+  let best = {row:0,col:0,d:Infinity}; const maxRows = Math.ceil((H - topPad - radius*5) / rowGap);
+  for(let r=0;r<maxRows;r++) for(let c=0;c<cols;c++){ const p=cellPos(r,c); const d=(p.x-x)**2+(p.y-y)**2; if(d<best.d) best={row:r,col:c,d}; }
+  return best;
+}
+function key(r,c){ return r + ',' + c; }
+function get(r,c){ return grid.find(b => b.row===r && b.col===c); }
+function neighbors(row,col){
+  const even = row % 2 === 0;
+  const dirs = even ? [[0,-1],[0,1],[-1,-1],[-1,0],[1,-1],[1,0]] : [[0,-1],[0,1],[-1,0],[-1,1],[1,0],[1,1]];
+  return dirs.map(([dr,dc]) => [row+dr,col+dc]).filter(([r,c]) => r>=0 && c>=0 && c<cols);
+}
+function buildLevel(){
+  grid = []; particles = []; floaters = []; shot = null; moves = 0; combo = 1;
+  const rows = Math.min(DIFF[difficulty].rows + Math.floor(level/3), 10);
+  for(let r=0;r<rows;r++) for(let c=0;c<cols-(r%2);c++) if(Math.random() > .12 || r < 2) grid.push({row:r,col:c,color:pickColor(), pop:0});
+  shooter.current = pickColor(); shooter.next = pickColor(); state = 'playing'; updateHud(); drawNext();
+}
+function aimAngle(){
+  const dx = pointer.x - shooter.x, dy = pointer.y - shooter.y;
+  return Math.max(-Math.PI + .18, Math.min(-.18, Math.atan2(dy, dx)));
+}
+function shoot(){
+  if(state !== 'playing' || shot) return;
+  const a = aimAngle(); shot = {x:shooter.x, y:shooter.y, vx:Math.cos(a)*680, vy:Math.sin(a)*680, color:shooter.current};
+  shooter.current = shooter.next; shooter.next = pickColor(); moves++; beep(420,.035); updateHud(); drawNext();
+}
+function attachShot(){
+  let spot = nearestCell(shot.x, shot.y); if(get(spot.row, spot.col)){ const open = neighbors(spot.row, spot.col).filter(([r,c])=>!get(r,c)); if(open.length){ open.sort((a,b)=>((cellPos(a[0],a[1]).x-shot.x)**2+(cellPos(a[0],a[1]).y-shot.y)**2)-((cellPos(b[0],b[1]).x-shot.x)**2+(cellPos(b[0],b[1]).y-shot.y)**2)); spot={row:open[0][0], col:open[0][1]}; } }
+  grid.push({row:spot.row,col:spot.col,color:shot.color,pop:0}); shot = null; resolveMatches(spot.row, spot.col); if(moves % DIFF[difficulty].drop === 0) dropCeiling(); checkEnd();
+}
+function resolveMatches(row,col){
+  const start = get(row,col); if(!start) return; const seen = new Set(), stack = [[row,col]], matched = [];
+  while(stack.length){ const [r,c]=stack.pop(), id=key(r,c); if(seen.has(id)) continue; seen.add(id); const b=get(r,c); if(!b || b.color!==start.color) continue; matched.push(b); neighbors(r,c).forEach(n=>stack.push(n)); }
+  if(matched.length >= 3){
+    matched.forEach(b=>burst(cellPos(b.row,b.col).x, cellPos(b.row,b.col).y, COLORS[b.color])); grid = grid.filter(b=>!matched.includes(b)); score += matched.length * 50 * combo; combo = Math.min(combo+1, 9); removeFloaters(); beep(720,.045);
+  } else combo = 1;
+  updateHud();
+}
+function removeFloaters(){
+  const anchored = new Set(), stack = grid.filter(b=>b.row===0).map(b=>[b.row,b.col]);
+  while(stack.length){ const [r,c]=stack.pop(), id=key(r,c); if(anchored.has(id)) continue; const b=get(r,c); if(!b) continue; anchored.add(id); neighbors(r,c).forEach(n=>stack.push(n)); }
+  const falling = grid.filter(b=>!anchored.has(key(b.row,b.col))); grid = grid.filter(b=>anchored.has(key(b.row,b.col)));
+  falling.forEach(b=>{ const p=cellPos(b.row,b.col); floaters.push({x:p.x,y:p.y,vy:80+Math.random()*140,color:b.color,rot:Math.random()*6}); });
+  if(falling.length){ score += falling.length * 80 * combo; updateHud(); }
+}
+function dropCeiling(){ grid.forEach(b=>b.row++); for(let c=0;c<cols;c+=2) if(Math.random()>.35) grid.push({row:0,col:c,color:pickColor(),pop:0}); }
+function checkEnd(){
+  if(grid.length === 0) return showResult(true);
+  const danger = grid.some(b => cellPos(b.row,b.col).y + radius > shooter.y - radius*1.8);
+  if(danger) showResult(false);
+}
+function showResult(won){
+  state = 'result'; ui.result.classList.remove('hidden'); ui.resultKicker.textContent = won ? 'Level Complete' : 'Game Over'; ui.resultTitle.textContent = won ? 'Cleared!' : 'Too Close';
+  ui.resultText.textContent = won ? 'Score +' + (level*250) + '. Ready for the next board?' : 'The bubble wall reached the shooter. Try a cleaner angle.';
+  ui.next.style.display = won ? 'block' : 'none'; if(won){ score += level*250; updateHud(); }
+}
+function restart(){ score = 0; level = 1; ui.result.classList.add('hidden'); ui.pause.classList.add('hidden'); buildLevel(); }
+function nextLevel(){ level++; ui.result.classList.add('hidden'); buildLevel(); }
+function update(dt){
+  if(state !== 'playing') return;
+  if(shot){ shot.x += shot.vx*dt; shot.y += shot.vy*dt; if(shot.x < radius){ shot.x=radius; shot.vx*=-1; beep(260,.02); } if(shot.x > W-radius){ shot.x=W-radius; shot.vx*=-1; beep(260,.02); } if(shot.y < topPad-radius) attachShot(); else for(const b of grid){ const p=cellPos(b.row,b.col); if((p.x-shot.x)**2+(p.y-shot.y)**2 < (radius*1.86)**2){ attachShot(); break; } } }
+  particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=360*dt;p.life-=dt;}); particles = particles.filter(p=>p.life>0);
+  floaters.forEach(f=>{f.y+=f.vy*dt;f.rot+=dt*5;}); floaters = floaters.filter(f=>f.y < H+80);
+}
+function burst(x,y,color){ for(let i=0;i<20;i++){ const a=Math.random()*Math.PI*2, s=80+Math.random()*260; particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.35,color}); } }
+function drawBubble(g,x,y,r,colorIndex,alpha=1){
+  const color = COLORS[colorIndex]; g.save(); g.globalAlpha = alpha; const grd = g.createRadialGradient(x-r*.35,y-r*.42,r*.1,x,y,r); grd.addColorStop(0,'#ffffff'); grd.addColorStop(.24,color); grd.addColorStop(1,'#172225');
+  g.fillStyle = grd; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); g.strokeStyle='rgba(255,255,255,.5)'; g.lineWidth=2; g.stroke(); g.fillStyle='rgba(255,255,255,.78)'; g.beginPath(); g.ellipse(x-r*.32,y-r*.36,r*.22,r*.13,-.6,0,Math.PI*2); g.fill(); g.restore();
+}
+function aimPath(){
+  let x=shooter.x,y=shooter.y,a=aimAngle(),vx=Math.cos(a),vy=Math.sin(a),pts=[[x,y]];
+  for(let i=0;i<3;i++){ let tY = (topPad-y)/vy, tX = vx>0 ? (W-radius-x)/vx : (radius-x)/vx; let t = Math.min(tY>0?tY:9999, tX>0?tX:9999); x += vx*t; y += vy*t; pts.push([x,y]); if(t===tY) break; vx *= -1; }
+  return pts;
+}
+function draw(){
+  ctx.clearRect(0,0,W,H); const t = performance.now()/1000;
+  const bg = ctx.createLinearGradient(0,0,W,H); bg.addColorStop(0,'#071012'); bg.addColorStop(.55,'#10242a'); bg.addColorStop(1,'#211827'); ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  stars.forEach(s=>{ctx.fillStyle='rgba(255,255,255,'+(s.a + Math.sin(t+s.x)*.12)+')';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();});
+  ctx.strokeStyle='rgba(255,255,255,.1)'; ctx.lineWidth=1; for(let y=topPad-rowGap/2;y<shooter.y-radius*2;y+=rowGap){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  grid.forEach(b=>{ const p=cellPos(b.row,b.col); drawBubble(ctx,p.x,p.y,radius,b.color); });
+  if(state==='playing' && !shot){ const pts=aimPath(); ctx.setLineDash([7,10]); ctx.strokeStyle='rgba(255,255,255,.58)'; ctx.lineWidth=3; ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); ctx.setLineDash([]); }
+  if(shot) drawBubble(ctx,shot.x,shot.y,radius,shot.color);
+  floaters.forEach(f=>drawBubble(ctx,f.x,f.y,radius,f.color,.85));
+  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;});
+  ctx.fillStyle='rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(shooter.x,shooter.y,radius*1.75,Math.PI,0); ctx.fill(); drawBubble(ctx,shooter.x,shooter.y,radius,shooter.current);
+}
+function drawNext(){ nextCtx.clearRect(0,0,96,96); drawBubble(nextCtx,48,48,28,shooter.next ?? 0); }
+function updateHud(){ ui.score.textContent = score; ui.level.textContent = level; ui.moves.textContent = moves; ui.combo.textContent = 'x' + combo; }
+let audio; function beep(freq,dur){ if(muted) return; try{ audio ||= new AudioContext(); const o=audio.createOscillator(), g=audio.createGain(); o.frequency.value=freq; g.gain.value=.025; o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime+dur); }catch(e){} }
+function loop(now){ const dt = Math.min(.033, (now-last)/1000 || 0); last = now; update(dt); draw(); requestAnimationFrame(loop); }
+function setPointer(e){ const r=canvas.getBoundingClientRect(); const p=e.touches?e.touches[0]:e; pointer.x=p.clientX-r.left; pointer.y=p.clientY-r.top; }
+canvas.addEventListener('pointermove', setPointer); canvas.addEventListener('pointerdown', e=>{ setPointer(e); pointer.active=true; }); canvas.addEventListener('pointerup', e=>{ setPointer(e); pointer.active=false; shoot(); }); canvas.addEventListener('click', e=>{ setPointer(e); shoot(); });
+ui.diff.forEach(btn=>btn.addEventListener('click',()=>{ difficulty=btn.dataset.difficulty; ui.diff.forEach(b=>b.classList.toggle('active',b===btn)); }));
+ui.start.addEventListener('click',()=>{ ui.menu.classList.add('hidden'); restart(); }); ui.pauseBtn.addEventListener('click',()=>{ if(state==='playing'){state='paused';ui.pause.classList.remove('hidden');} }); ui.resume.addEventListener('click',()=>{state='playing';ui.pause.classList.add('hidden');}); ui.restart.addEventListener('click',restart); ui.again.addEventListener('click',restart); ui.next.addEventListener('click',nextLevel); ui.mute.addEventListener('click',()=>{muted=!muted;ui.mute.textContent=muted?'×':'♪';});
+window.addEventListener('resize', resize); resize(); buildLevel(); state='menu'; requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
